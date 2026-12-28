@@ -1,0 +1,41 @@
+name: Build NetposTerminal IPA
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+
+    steps:
+      - name: Pobierz kod z repozytorium
+        uses: actions/checkout@v4
+
+      - name: Zainstaluj XcodeGen i wygeneruj projekt Xcode
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Zbuduj aplikację iOS (bez certyfikatu)
+        run: |
+          xcodebuild -project NetposTerminal.xcodeproj \
+            -scheme NetposTerminal \
+            -sdk iphoneos \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+
+      - name: Spakuj do pliku NetposTerminal.ipa
+        run: |
+          mkdir -p Payload
+          cp -r ~/Library/Developer/Xcode/DerivedData/NetposTerminal-*/Build/Products/Release-iphoneos/NetposTerminal.app Payload/
+          zip -r NetposTerminal.ipa Payload
+
+      - name: Udostępnij gotowy plik .ipa do pobrania
+        uses: actions/upload-artifact@v4
+        with:
+          name: NetposTerminal-IPA
+          path: NetposTerminal.ipa
